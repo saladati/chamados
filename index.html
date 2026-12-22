@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1220">
+  <title>Dashboard | Chamados de TI</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <span class="eyebrow">CENTRAL DE OPERAÇÕES</span>
+        <h1>Dashboard de Chamados</h1>
+        <p class="subtitle">Acompanhamento operacional das equipes de TI</p>
+      </div>
+      <div class="header-right">
+        <span class="live-indicator"></span>
+        <span>Painel operacional</span>
+        <span id="currentDate" class="date"></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-label">Chamados abertos</div>
+          <div class="kpi-value" id="totalOpen">0</div>
+          <div class="kpi-description">Total pendente de atendimento</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Chamados resolvidos</div>
+          <div class="kpi-value" id="totalResolved">0</div>
+          <div class="kpi-description">Total de chamados concluídos</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Equipes monitoradas</div>
+          <div class="kpi-value" id="totalTeams">5</div>
+          <div class="kpi-description">Equipes cadastradas no painel</div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-label">Total de chamados</div>
+          <div class="kpi-value" id="totalTickets">0</div>
+          <div class="kpi-description">Abertos + resolvidos</div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Desempenho por equipe</h2>
+              <p>Comparativo de chamados abertos e resolvidos</p>
+            </div>
+            <span class="panel-tag">VISÃO GERAL</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="teamsChart"></canvas>
+          </div>
+        </article>
+
+        <article class="panel ranking-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Ranking de resolução</h2>
+              <p>Equipes com maior volume resolvido</p>
+            </div>
+          </div>
+          <div id="rankingList" class="ranking-list"></div>
+        </article>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Indicadores por equipe</h2>
+            <p>Consolidado de chamados informados</p>
+          </div>
+          <span class="panel-tag">DADOS ATUAIS</span>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Equipe</th>
+                <th>Chamados abertos</th>
+                <th>Chamados resolvidos</th>
+                <th>Total</th>
+                <th>Taxa de resolução</th>
+              </tr>
+            </thead>
+            <tbody id="teamsTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel management-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Atualização dos indicadores</h2>
+            <p>Informe os números de cada equipe</p>
+          </div>
+        </div>
+
+        <form id="updateForm" class="update-form">
+          <div class="form-group">
+            <label for="teamSelect">Equipe</label>
+            <select id="teamSelect" required></select>
+          </div>
+
+          <div class="form-group">
+            <label for="openInput">Chamados abertos</label>
+            <input type="number" id="openInput" min="0" value="0" required>
+          </div>
+
+          <div class="form-group">
+            <label for="resolvedInput">Chamados resolvidos</label>
+            <input type="number" id="resolvedInput" min="0" value="0" required>
+          </div>
+
+          <button type="submit" class="primary-button">Atualizar indicadores</button>
+        </form>
+
+        <div class="management-footer">
+          <div class="add-team">
+            <input type="text" id="newTeamInput" placeholder="Nome da nova equipe">
+            <button type="button" id="addTeamButton" class="secondary-button">
+              + Adicionar equipe
+            </button>
+          </div>
+
+          <div class="data-actions">
+            <button type="button" id="exportButton" class="secondary-button">
+              Exportar backup
+            </button>
+            <label for="importInput" class="secondary-button import-label">
+              Importar backup
+            </label>
+            <input type="file" id="importInput" accept=".json" hidden>
+            <button type="button" id="resetButton" class="danger-button">
+              Limpar indicadores
+            </button>
+          </div>
+        </div>
+
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer>
+      <span>Dashboard de Chamados de TI</span>
+      <span>Atualizado automaticamente após cada alteração</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
