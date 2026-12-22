@@ -1,503 +1,496 @@
 
-const DEFAULT_TEAMS = [
-  { name: "Equipe 1", open: 0, resolved: 0 },
-  { name: "Equipe 2", open: 0, resolved: 0 },
-  { name: "Equipe 3", open: 0, resolved: 0 },
-  { name: "Equipe 4", open: 0, resolved: 0 },
-  { name: "Equipe 5", open: 0, resolved: 0 }
-];
-
-const STORAGE_KEY = "dashboardChamadosTI_v1";
-
-let teams = loadData();
-let chart = null;
-
-function loadData() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (saved) {
-      const parsed = JSON.parse(saved);
-
-      if (Array.isArray(parsed)) {
-        return parsed.map(team => ({
-          name: String(team.name || "Equipe"),
-          open: Math.max(0, Number(team.open) || 0),
-          resolved: Math.max(0, Number(team.resolved) || 0)
-        }));
-      }
-    }
-  } catch (error) {
-    console.error("Erro ao carregar dados:", error);
-  }
-
-  return DEFAULT_TEAMS.map(team => ({ ...team }));
+:root {
+  --background: #080f1d;
+  --surface: #111c2e;
+  --surface-light: #17243a;
+  --border: #25344b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --blue: #38bdf8;
+  --green: #34d399;
+  --orange: #fbbf24;
+  --red: #fb7185;
 }
 
-function saveData() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(teams));
+* {
+  box-sizing: border-box;
 }
 
-function formatNumber(value) {
-  return Number(value || 0).toLocaleString("pt-BR");
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-function updateDate() {
-  const now = new Date();
-
-  document.getElementById("currentDate").textContent =
-    now.toLocaleDateString("pt-BR", {
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    });
+.app {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 30px 42px;
 }
 
-function updateDashboard() {
-  const totalOpen = teams.reduce((sum, team) => sum + team.open, 0);
-  const totalResolved = teams.reduce((sum, team) => sum + team.resolved, 0);
-  const totalTickets = totalOpen + totalResolved;
-
-  document.getElementById("totalOpen").textContent = formatNumber(totalOpen);
-  document.getElementById("totalResolved").textContent = formatNumber(totalResolved);
-  document.getElementById("totalTeams").textContent = formatNumber(teams.length);
-  document.getElementById("totalTickets").textContent = formatNumber(totalTickets);
-
-  updateTeamSelect();
-  updateTable();
-  updateRanking();
-  updateChart();
-  renderTeamManagement();
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 30px;
 }
 
-function updateTeamSelect() {
-  const select = document.getElementById("teamSelect");
-  const previousValue = select.value;
+.eyebrow {
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
 
-  select.innerHTML = "";
+h1 {
+  margin: 8px 0 5px;
+  font-size: 32px;
+}
 
-  teams.forEach((team, index) => {
-    const option = document.createElement("option");
-    option.value = index;
-    option.textContent = team.name;
-    select.appendChild(option);
-  });
+.subtitle,
+.panel-heading p,
+.management-section > p {
+  color: var(--muted);
+  margin: 0;
+  font-size: 13px;
+}
 
-  if (previousValue !== "" && teams[Number(previousValue)]) {
-    select.value = previousValue;
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.live-indicator {
+  width: 9px;
+  height: 9px;
+  background: var(--green);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--green);
+}
+
+.date {
+  margin-left: 15px;
+  color: var(--text);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.kpi-card,
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.kpi-card {
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--blue);
+}
+
+.kpi-card:nth-child(2)::before {
+  background: var(--green);
+}
+
+.kpi-card:nth-child(3)::before {
+  background: var(--orange);
+}
+
+.kpi-card:nth-child(4)::before {
+  background: #a78bfa;
+}
+
+.kpi-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.kpi-value {
+  font-size: 38px;
+  font-weight: 700;
+  margin: 12px 0 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-description {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.panel {
+  padding: 22px;
+  min-width: 0;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.panel-heading h2 {
+  margin: 0 0 7px;
+  font-size: 17px;
+}
+
+.panel-tag {
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: var(--blue);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  padding: 7px 10px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.chart-container {
+  position: relative;
+  height: 310px;
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.ranking-item {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.ranking-position {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.ranking-name {
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 7px;
+}
+
+.ranking-bar {
+  height: 6px;
+  background: #26354b;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ranking-fill {
+  height: 100%;
+  background: var(--green);
+  border-radius: 10px;
+}
+
+.ranking-value {
+  color: var(--green);
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.table-panel {
+  margin-bottom: 20px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 16px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(37, 52, 75, 0.7);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.team-name {
+  font-weight: bold;
+}
+
+.open-number {
+  color: var(--orange);
+  font-weight: bold;
+}
+
+.resolved-number {
+  color: var(--green);
+  font-weight: bold;
+}
+
+.rate {
+  color: var(--blue);
+  font-weight: bold;
+}
+
+.update-form {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+input,
+select {
+  width: 100%;
+  height: 42px;
+  background: #0b1526;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  padding: 0 12px;
+  outline: none;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--blue);
+}
+
+button,
+.import-label {
+  min-height: 42px;
+  border: none;
+  border-radius: 7px;
+  padding: 0 16px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: 0.2s;
+}
+
+button:hover,
+.import-label:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.primary-button {
+  background: var(--blue);
+  color: #062033;
+}
+
+.secondary-button,
+.import-label {
+  background: var(--surface-light);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.danger-button {
+  background: rgba(251, 113, 133, 0.12);
+  color: var(--red);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.management-section {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.management-section h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.add-team {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  max-width: 600px;
+}
+
+.add-team input {
+  flex: 1;
+}
+
+.team-management-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.team-edit-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  background: #0b1526;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.team-edit-row input {
+  min-width: 0;
+}
+
+.save-team-button {
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--blue);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.delete-team-button {
+  background: rgba(251, 113, 133, 0.12);
+  color: var(--red);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.feedback {
+  min-height: 16px;
+  color: var(--green);
+  font-size: 12px;
+  margin: 15px 0 0;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  color: #64748b;
+  font-size: 11px;
+  padding: 15px 2px;
+}
+
+@media (max-width: 1000px) {
+  .app {
+    padding: 22px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .update-form {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-function updateTable() {
-  const tbody = document.getElementById("teamsTable");
-  tbody.innerHTML = "";
+@media (max-width: 600px) {
+  .app {
+    padding: 16px;
+  }
 
-  teams.forEach(team => {
-    const total = team.open + team.resolved;
-    const rate = total > 0
-      ? ((team.resolved / total) * 100).toFixed(1)
-      : "0.0";
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 
-    const row = document.createElement("tr");
+  h1 {
+    font-size: 25px;
+  }
 
-    const nameCell = document.createElement("td");
-    nameCell.className = "team-name";
-    nameCell.textContent = team.name;
+  .kpi-grid {
+    gap: 10px;
+  }
 
-    const openCell = document.createElement("td");
-    openCell.className = "open-number";
-    openCell.textContent = formatNumber(team.open);
+  .kpi-card {
+    padding: 15px;
+  }
 
-    const resolvedCell = document.createElement("td");
-    resolvedCell.className = "resolved-number";
-    resolvedCell.textContent = formatNumber(team.resolved);
+  .kpi-value {
+    font-size: 30px;
+  }
 
-    const totalCell = document.createElement("td");
-    totalCell.textContent = formatNumber(total);
+  .update-form {
+    grid-template-columns: 1fr;
+  }
 
-    const rateCell = document.createElement("td");
-    rateCell.className = "rate";
-    rateCell.textContent = rate + "%";
+  .add-team {
+    flex-direction: column;
+  }
 
-    row.append(nameCell, openCell, resolvedCell, totalCell, rateCell);
-    tbody.appendChild(row);
-  });
+  .team-edit-row {
+    grid-template-columns: 1fr;
+  }
+
+  .team-edit-row button {
+    width: 100%;
+  }
+
+  footer {
+    flex-direction: column;
+    gap: 8px;
+  }
 }
-
-function updateRanking() {
-  const container = document.getElementById("rankingList");
-  container.innerHTML = "";
-
-  const sorted = [...teams].sort((a, b) => b.resolved - a.resolved);
-  const max = Math.max(...sorted.map(team => team.resolved), 1);
-
-  sorted.forEach((team, index) => {
-    const item = document.createElement("div");
-    item.className = "ranking-item";
-
-    const position = document.createElement("div");
-    position.className = "ranking-position";
-    position.textContent = String(index + 1).padStart(2, "0");
-
-    const info = document.createElement("div");
-
-    const name = document.createElement("div");
-    name.className = "ranking-name";
-    name.textContent = team.name;
-
-    const bar = document.createElement("div");
-    bar.className = "ranking-bar";
-
-    const fill = document.createElement("div");
-    fill.className = "ranking-fill";
-    fill.style.width = (team.resolved / max * 100) + "%";
-
-    bar.appendChild(fill);
-    info.append(name, bar);
-
-    const value = document.createElement("div");
-    value.className = "ranking-value";
-    value.textContent = formatNumber(team.resolved);
-
-    item.append(position, info, value);
-    container.appendChild(item);
-  });
-}
-
-function updateChart() {
-  const canvas = document.getElementById("teamsChart");
-
-  if (chart) {
-    chart.destroy();
-  }
-
-  chart = new Chart(canvas, {
-    type: "bar",
-    data: {
-      labels: teams.map(team => team.name),
-      datasets: [
-        {
-          label: "Chamados abertos",
-          data: teams.map(team => team.open),
-          backgroundColor: "#fbbf24",
-          borderRadius: 5,
-          barPercentage: 0.7
-        },
-        {
-          label: "Chamados resolvidos",
-          data: teams.map(team => team.resolved),
-          backgroundColor: "#34d399",
-          borderRadius: 5,
-          barPercentage: 0.7
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: {
-        mode: "index",
-        intersect: false
-      },
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: {
-            color: "#cbd5e1",
-            usePointStyle: true,
-            padding: 20
-          }
-        }
-      },
-      scales: {
-        x: {
-          ticks: {
-            color: "#94a3b8"
-          },
-          grid: {
-            display: false
-          }
-        },
-        y: {
-          beginAtZero: true,
-          ticks: {
-            color: "#94a3b8",
-            precision: 0
-          },
-          grid: {
-            color: "rgba(148, 163, 184, 0.12)"
-          }
-        }
-      }
-    }
-  });
-}
-
-function showFeedback(message, isError = false) {
-  const feedback = document.getElementById("feedback");
-  feedback.textContent = message;
-  feedback.style.color = isError ? "#fb7185" : "#34d399";
-}
-
-function renderTeamManagement() {
-  const container = document.getElementById("teamManagementList");
-  container.innerHTML = "";
-
-  teams.forEach((team, index) => {
-    const row = document.createElement("div");
-    row.className = "team-edit-row";
-
-    const input = document.createElement("input");
-    input.type = "text";
-    input.value = team.name;
-    input.maxLength = 50;
-    input.setAttribute("aria-label", "Nome da equipe " + (index + 1));
-
-    const saveButton = document.createElement("button");
-    saveButton.type = "button";
-    saveButton.className = "save-team-button";
-    saveButton.textContent = "Salvar nome";
-
-    saveButton.addEventListener("click", () => {
-      renameTeam(index, input.value);
-    });
-
-    input.addEventListener("keydown", event => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        renameTeam(index, input.value);
-      }
-    });
-
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "delete-team-button";
-    deleteButton.textContent = "Excluir";
-    deleteButton.setAttribute("aria-label", "Excluir equipe " + team.name);
-
-    deleteButton.addEventListener("click", () => {
-      deleteTeam(index);
-    });
-
-    row.append(input, saveButton, deleteButton);
-    container.appendChild(row);
-  });
-}
-
-function renameTeam(index, newName) {
-  const name = newName.trim();
-
-  if (!teams[index]) {
-    showFeedback("Equipe não encontrada.", true);
-    return;
-  }
-
-  if (!name) {
-    showFeedback("O nome da equipe não pode ficar vazio.", true);
-    return;
-  }
-
-  const alreadyExists = teams.some((team, teamIndex) =>
-    teamIndex !== index &&
-    team.name.toLowerCase() === name.toLowerCase()
-  );
-
-  if (alreadyExists) {
-    showFeedback("Já existe uma equipe com esse nome.", true);
-    return;
-  }
-
-  teams[index].name = name;
-
-  saveData();
-  updateDashboard();
-
-  showFeedback("Nome da equipe alterado com sucesso!");
-}
-
-function deleteTeam(index) {
-  if (!teams[index]) {
-    showFeedback("Equipe não encontrada.", true);
-    return;
-  }
-
-  if (teams.length <= 1) {
-    showFeedback("Não é possível excluir a última equipe cadastrada.", true);
-    return;
-  }
-
-  const team = teams[index];
-
-  const confirmed = confirm(
-    `Tem certeza que deseja excluir a equipe "${team.name}"?\n\n` +
-    `Chamados abertos: ${formatNumber(team.open)}\n` +
-    `Chamados resolvidos: ${formatNumber(team.resolved)}\n\n` +
-    "Essa ação removerá também os indicadores dessa equipe."
-  );
-
-  if (!confirmed) {
-    return;
-  }
-
-  teams.splice(index, 1);
-
-  saveData();
-  updateDashboard();
-
-  showFeedback(`Equipe "${team.name}" excluída com sucesso!`);
-}
-
-document.getElementById("updateForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const index = Number(document.getElementById("teamSelect").value);
-  const open = Number(document.getElementById("openInput").value);
-  const resolved = Number(document.getElementById("resolvedInput").value);
-
-  if (!teams[index]) {
-    showFeedback("Selecione uma equipe válida.", true);
-    return;
-  }
-
-  if (
-    !Number.isSafeInteger(open) ||
-    !Number.isSafeInteger(resolved) ||
-    open < 0 ||
-    resolved < 0
-  ) {
-    showFeedback("Informe números inteiros válidos, iguais ou maiores que zero.", true);
-    return;
-  }
-
-  teams[index].open = open;
-  teams[index].resolved = resolved;
-
-  saveData();
-  updateDashboard();
-
-  showFeedback("Indicadores atualizados com sucesso!");
-});
-
-document.getElementById("addTeamButton").addEventListener("click", () => {
-  const input = document.getElementById("newTeamInput");
-  const name = input.value.trim();
-
-  if (!name) {
-    showFeedback("Informe o nome da equipe.", true);
-    return;
-  }
-
-  const exists = teams.some(
-    team => team.name.toLowerCase() === name.toLowerCase()
-  );
-
-  if (exists) {
-    showFeedback("Essa equipe já está cadastrada.", true);
-    return;
-  }
-
-  teams.push({
-    name,
-    open: 0,
-    resolved: 0
-  });
-
-  saveData();
-  updateDashboard();
-
-  input.value = "";
-  showFeedback("Equipe adicionada com sucesso!");
-});
-
-document.getElementById("exportButton").addEventListener("click", () => {
-  const content = JSON.stringify(teams, null, 2);
-  const blob = new Blob([content], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "backup-chamados-ti.json";
-  link.click();
-
-  URL.revokeObjectURL(url);
-  showFeedback("Backup exportado com sucesso!");
-});
-
-document.getElementById("importInput").addEventListener("change", event => {
-  const file = event.target.files[0];
-
-  if (!file) return;
-
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    try {
-      const imported = JSON.parse(reader.result);
-
-      const valid = Array.isArray(imported) &&
-        imported.length > 0 &&
-        imported.every(team =>
-          team &&
-          typeof team.name === "string" &&
-          team.name.trim().length > 0 &&
-          Number.isSafeInteger(team.open) &&
-          team.open >= 0 &&
-          Number.isSafeInteger(team.resolved) &&
-          team.resolved >= 0
-        );
-
-      if (!valid) {
-        throw new Error("Formato inválido");
-      }
-
-      const names = imported.map(team => team.name.trim().toLowerCase());
-
-      if (new Set(names).size !== names.length) {
-        throw new Error("Existem equipes com nomes repetidos");
-      }
-
-      teams = imported.map(team => ({
-        name: team.name.trim(),
-        open: team.open,
-        resolved: team.resolved
-      }));
-
-      saveData();
-      updateDashboard();
-
-      showFeedback("Backup importado com sucesso!");
-    } catch (error) {
-      showFeedback(
-        "Não foi possível importar. Verifique o arquivo e seu conteúdo.",
-        true
-      );
-    }
-
-    event.target.value = "";
-  };
-
-  reader.readAsText(file);
-});
-
-document.getElementById("resetButton").addEventListener("click", () => {
-  const confirmed = confirm(
-    "Tem certeza que deseja zerar os indicadores de todas as equipes? Os nomes serão mantidos."
-  );
-
-  if (!confirmed) return;
-
-  teams = teams.map(team => ({
-    ...team,
-    open: 0,
-    resolved: 0
-  }));
-
-  saveData();
-  updateDashboard();
-
-  showFeedback("Todos os indicadores foram zerados. Os nomes das equipes foram mantidos.");
-});
-
-updateDate();
-updateDashboard();
