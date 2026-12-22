@@ -20,7 +20,11 @@ function loadData() {
       const parsed = JSON.parse(saved);
 
       if (Array.isArray(parsed)) {
-        return parsed;
+        return parsed.map(team => ({
+          name: String(team.name || "Equipe"),
+          open: Math.max(0, Number(team.open) || 0),
+          resolved: Math.max(0, Number(team.resolved) || 0)
+        }));
       }
     }
   } catch (error) {
@@ -64,6 +68,7 @@ function updateDashboard() {
   updateTable();
   updateRanking();
   updateChart();
+  renderTeamManagement();
 }
 
 function updateTeamSelect() {
@@ -235,6 +240,72 @@ function showFeedback(message, isError = false) {
   feedback.style.color = isError ? "#fb7185" : "#34d399";
 }
 
+function renderTeamManagement() {
+  const container = document.getElementById("teamManagementList");
+  container.innerHTML = "";
+
+  teams.forEach((team, index) => {
+    const row = document.createElement("div");
+    row.className = "team-edit-row";
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = team.name;
+    input.maxLength = 50;
+    input.setAttribute("aria-label", "Nome da equipe " + (index + 1));
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "save-team-button";
+    button.textContent = "Salvar nome";
+
+    button.addEventListener("click", () => {
+      renameTeam(index, input.value);
+    });
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        renameTeam(index, input.value);
+      }
+    });
+
+    row.append(input, button);
+    container.appendChild(row);
+  });
+}
+
+function renameTeam(index, newName) {
+  const name = newName.trim();
+
+  if (!teams[index]) {
+    showFeedback("Equipe não encontrada.", true);
+    return;
+  }
+
+  if (!name) {
+    showFeedback("O nome da equipe não pode ficar vazio.", true);
+    return;
+  }
+
+  const alreadyExists = teams.some((team, teamIndex) =>
+    teamIndex !== index &&
+    team.name.toLowerCase() === name.toLowerCase()
+  );
+
+  if (alreadyExists) {
+    showFeedback("Já existe uma equipe com esse nome.", true);
+    return;
+  }
+
+  teams[index].name = name;
+
+  saveData();
+  updateDashboard();
+
+  showFeedback("Nome da equipe alterado com sucesso!");
+}
+
 document.getElementById("updateForm").addEventListener("submit", event => {
   event.preventDefault();
 
@@ -248,12 +319,12 @@ document.getElementById("updateForm").addEventListener("submit", event => {
   }
 
   if (
-    !Number.isInteger(open) ||
-    !Number.isInteger(resolved) ||
+    !Number.isSafeInteger(open) ||
+    !Number.isSafeInteger(resolved) ||
     open < 0 ||
     resolved < 0
   ) {
-    showFeedback("Informe números inteiros iguais ou maiores que zero.", true);
+    showFeedback("Informe números inteiros válidos, iguais ou maiores que zero.", true);
     return;
   }
 
@@ -324,10 +395,12 @@ document.getElementById("importInput").addEventListener("change", event => {
 
       const valid = Array.isArray(imported) &&
         imported.every(team =>
+          team &&
           typeof team.name === "string" &&
-          Number.isInteger(team.open) &&
+          team.name.trim().length > 0 &&
+          Number.isSafeInteger(team.open) &&
           team.open >= 0 &&
-          Number.isInteger(team.resolved) &&
+          Number.isSafeInteger(team.resolved) &&
           team.resolved >= 0
         );
 
@@ -335,13 +408,27 @@ document.getElementById("importInput").addEventListener("change", event => {
         throw new Error("Formato inválido");
       }
 
-      teams = imported;
+      const names = imported.map(team => team.name.trim().toLowerCase());
+
+      if (new Set(names).size !== names.length) {
+        throw new Error("Existem equipes com nomes repetidos");
+      }
+
+      teams = imported.map(team => ({
+        name: team.name.trim(),
+        open: team.open,
+        resolved: team.resolved
+      }));
+
       saveData();
       updateDashboard();
 
       showFeedback("Backup importado com sucesso!");
     } catch (error) {
-      showFeedback("Não foi possível importar o arquivo. Verifique o formato.", true);
+      showFeedback(
+        "Não foi possível importar. Verifique o arquivo e seu conteúdo.",
+        true
+      );
     }
 
     event.target.value = "";
@@ -352,7 +439,7 @@ document.getElementById("importInput").addEventListener("change", event => {
 
 document.getElementById("resetButton").addEventListener("click", () => {
   const confirmed = confirm(
-    "Tem certeza que deseja zerar os indicadores de todas as equipes?"
+    "Tem certeza que deseja zerar os indicadores de todas as equipes? Os nomes serão mantidos."
   );
 
   if (!confirmed) return;
@@ -366,7 +453,7 @@ document.getElementById("resetButton").addEventListener("click", () => {
   saveData();
   updateDashboard();
 
-  showFeedback("Todos os indicadores foram zerados.");
+  showFeedback("Todos os indicadores foram zerados. Os nomes das equipes foram mantidos.");
 });
 
 updateDate();
