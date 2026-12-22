@@ -105,7 +105,7 @@
         <div class="panel-heading">
           <div>
             <h2>Atualização dos indicadores</h2>
-            <p>Informe os números de cada equipe</p>
+            <p>Informe os números atuais de cada equipe</p>
           </div>
         </div>
 
@@ -117,33 +117,58 @@
 
           <div class="form-group">
             <label for="openInput">Chamados abertos</label>
-            <input type="number" id="openInput" min="0" value="0" required>
+            <input type="number" id="openInput" min="0" step="1" value="0" required>
           </div>
 
           <div class="form-group">
             <label for="resolvedInput">Chamados resolvidos</label>
-            <input type="number" id="resolvedInput" min="0" value="0" required>
+            <input type="number" id="resolvedInput" min="0" step="1" value="0" required>
           </div>
 
-          <button type="submit" class="primary-button">Atualizar indicadores</button>
+          <button type="submit" class="primary-button">
+            Atualizar indicadores
+          </button>
         </form>
 
-        <div class="management-footer">
+        <div class="management-section">
+          <h3>Adicionar equipe</h3>
+          <p>Cadastre uma nova equipe para acompanhar seus indicadores.</p>
+
           <div class="add-team">
-            <input type="text" id="newTeamInput" placeholder="Nome da nova equipe">
+            <input
+              type="text"
+              id="newTeamInput"
+              placeholder="Digite o nome da nova equipe"
+              maxlength="50"
+            >
             <button type="button" id="addTeamButton" class="secondary-button">
               + Adicionar equipe
             </button>
           </div>
+        </div>
+
+        <div class="management-section">
+          <h3>Editar nomes das equipes</h3>
+          <p>Altere os nomes sem perder os indicadores já cadastrados.</p>
+
+          <div id="teamManagementList" class="team-management-list"></div>
+        </div>
+
+        <div class="management-section backup-section">
+          <h3>Backup dos dados</h3>
+          <p>Exporte uma cópia dos indicadores ou importe um backup anterior.</p>
 
           <div class="data-actions">
             <button type="button" id="exportButton" class="secondary-button">
               Exportar backup
             </button>
+
             <label for="importInput" class="secondary-button import-label">
               Importar backup
             </label>
-            <input type="file" id="importInput" accept=".json" hidden>
+
+            <input type="file" id="importInput" accept=".json,application/json" hidden>
+
             <button type="button" id="resetButton" class="danger-button">
               Limpar indicadores
             </button>
