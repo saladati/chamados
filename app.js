@@ -274,6 +274,7 @@ function renderTeamManagement() {
     deleteButton.type = "button";
     deleteButton.className = "delete-team-button";
     deleteButton.textContent = "Excluir";
+    deleteButton.setAttribute("aria-label", "Excluir equipe " + team.name);
 
     deleteButton.addEventListener("click", () => {
       deleteTeam(index);
@@ -435,6 +436,7 @@ document.getElementById("importInput").addEventListener("change", event => {
       const imported = JSON.parse(reader.result);
 
       const valid = Array.isArray(imported) &&
+        imported.length > 0 &&
         imported.every(team =>
           team &&
           typeof team.name === "string" &&
