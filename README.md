@@ -1,7 +1,7 @@
 
 # Dashboard de Chamados de TI
 
-Dashboard para acompanhamento dos indicadores operacionais de equipes de TI.
+Dashboard para acompanhamento dos indicadores operacionais das equipes de TI.
 
 ## Funcionalidades
 
@@ -11,6 +11,7 @@ Dashboard para acompanhamento dos indicadores operacionais de equipes de TI.
 - Gráfico comparativo entre equipes.
 - Ranking de chamados resolvidos.
 - Cadastro de novas equipes.
+- Edição dos nomes das equipes.
 - Atualização manual dos indicadores.
 - Exportação de backup em JSON.
 - Importação de backup em JSON.
@@ -35,13 +36,21 @@ chamados/
 5. Selecione a pasta / (root).
 6. Clique em Save.
 
-O GitHub Pages publicará o dashboard.
+## Como editar o nome de uma equipe
+
+1. Acesse o dashboard.
+2. Vá até Atualização dos indicadores.
+3. Localize a seção Editar nomes das equipes.
+4. Altere o nome no campo correspondente.
+5. Clique em Salvar nome.
+
+Os indicadores de chamados abertos e resolvidos serão preservados.
 
 ## Armazenamento
 
 Os indicadores são armazenados no localStorage do navegador.
 
-Isso significa que os dados ficam salvos no dispositivo e navegador utilizados para alimentar o painel.
+Os dados ficam salvos no dispositivo e navegador utilizados para alimentar o painel.
 
 Para compartilhar os mesmos dados entre computadores diferentes, será necessária uma integração com banco de dados ou serviço externo.
 
