@@ -382,7 +382,7 @@ button:hover,
 
 .team-edit-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
   gap: 10px;
   align-items: center;
   padding: 10px;
@@ -399,6 +399,12 @@ button:hover,
   background: rgba(56, 189, 248, 0.12);
   color: var(--blue);
   border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.delete-team-button {
+  background: rgba(251, 113, 133, 0.12);
+  color: var(--red);
+  border: 1px solid rgba(251, 113, 133, 0.3);
 }
 
 .data-actions {
