@@ -254,12 +254,12 @@ function renderTeamManagement() {
     input.maxLength = 50;
     input.setAttribute("aria-label", "Nome da equipe " + (index + 1));
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "save-team-button";
-    button.textContent = "Salvar nome";
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "save-team-button";
+    saveButton.textContent = "Salvar nome";
 
-    button.addEventListener("click", () => {
+    saveButton.addEventListener("click", () => {
       renameTeam(index, input.value);
     });
 
@@ -270,7 +270,16 @@ function renderTeamManagement() {
       }
     });
 
-    row.append(input, button);
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "delete-team-button";
+    deleteButton.textContent = "Excluir";
+
+    deleteButton.addEventListener("click", () => {
+      deleteTeam(index);
+    });
+
+    row.append(input, saveButton, deleteButton);
     container.appendChild(row);
   });
 }
@@ -304,6 +313,38 @@ function renameTeam(index, newName) {
   updateDashboard();
 
   showFeedback("Nome da equipe alterado com sucesso!");
+}
+
+function deleteTeam(index) {
+  if (!teams[index]) {
+    showFeedback("Equipe não encontrada.", true);
+    return;
+  }
+
+  if (teams.length <= 1) {
+    showFeedback("Não é possível excluir a última equipe cadastrada.", true);
+    return;
+  }
+
+  const team = teams[index];
+
+  const confirmed = confirm(
+    `Tem certeza que deseja excluir a equipe "${team.name}"?\n\n` +
+    `Chamados abertos: ${formatNumber(team.open)}\n` +
+    `Chamados resolvidos: ${formatNumber(team.resolved)}\n\n` +
+    "Essa ação removerá também os indicadores dessa equipe."
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  teams.splice(index, 1);
+
+  saveData();
+  updateDashboard();
+
+  showFeedback(`Equipe "${team.name}" excluída com sucesso!`);
 }
 
 document.getElementById("updateForm").addEventListener("submit", event => {
