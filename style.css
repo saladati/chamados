@@ -50,7 +50,8 @@ h1 {
 }
 
 .subtitle,
-.panel-heading p {
+.panel-heading p,
+.management-section > p {
   color: var(--muted);
   margin: 0;
   font-size: 13px;
@@ -312,7 +313,7 @@ select:focus {
 
 button,
 .import-label {
-  height: 42px;
+  min-height: 42px;
   border: none;
   border-radius: 7px;
   padding: 0 16px;
@@ -350,24 +351,61 @@ button:hover,
   border: 1px solid rgba(251, 113, 133, 0.3);
 }
 
-.management-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-top: 24px;
-  padding-top: 20px;
+.management-section {
+  margin-top: 25px;
+  padding-top: 22px;
   border-top: 1px solid var(--border);
 }
 
-.add-team,
-.data-actions {
+.management-section h3 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+
+.add-team {
   display: flex;
   gap: 8px;
+  margin-top: 14px;
+  max-width: 600px;
 }
 
 .add-team input {
-  min-width: 190px;
+  flex: 1;
+}
+
+.team-management-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.team-edit-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  background: #0b1526;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.team-edit-row input {
+  min-width: 0;
+}
+
+.save-team-button {
+  background: rgba(56, 189, 248, 0.12);
+  color: var(--blue);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .feedback {
@@ -400,15 +438,6 @@ footer {
 
   .update-form {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .management-footer {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .data-actions {
-    flex-wrap: wrap;
   }
 }
 
@@ -443,11 +472,14 @@ footer {
   }
 
   .add-team {
-    width: 100%;
     flex-direction: column;
   }
 
-  .data-actions {
+  .team-edit-row {
+    grid-template-columns: 1fr;
+  }
+
+  .team-edit-row button {
     width: 100%;
   }
 
