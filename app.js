@@ -1,3 +1,4 @@
+
 import { auth, db, ADMIN_EMAIL } from "./firebase-config.js";
 
 import {
@@ -34,6 +35,139 @@ let creatingInitialDocument = false;
 
 const $ = id => document.getElementById(id);
 
+
+// =====================================================
+// EFEITO 3D SUTIL NOS GRÁFICOS
+// =====================================================
+
+function shadeColor(color, factor) {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+
+  const r = Math.min(255, Math.round(parseInt(color.slice(1, 3), 16) * factor));
+  const g = Math.min(255, Math.round(parseInt(color.slice(3, 5), 16) * factor));
+  const b = Math.min(255, Math.round(parseInt(color.slice(5, 7), 16) * factor));
+
+  return "#" + [r, g, b]
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+const subtle3DPlugin = {
+
+  id: "subtle3D",
+
+  // Profundidade discreta na pizza
+  beforeDatasetsDraw(chartInstance) {
+
+    if (chartInstance.config.type !== "pie") return;
+
+    const ctx = chartInstance.ctx;
+    const meta = chartInstance.getDatasetMeta(0);
+    const dataset = chartInstance.data.datasets[0];
+
+    ctx.save();
+
+    meta.data.forEach((arc, index) => {
+
+      const p = arc.getProps([
+        "x",
+        "y",
+        "startAngle",
+        "endAngle",
+        "outerRadius"
+      ], true);
+
+      if (!p.outerRadius || p.outerRadius <= 0) return;
+
+      const colors = dataset.backgroundColor;
+      const color = Array.isArray(colors) ? colors[index] : colors;
+
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + 7);
+
+      ctx.arc(
+        p.x,
+        p.y + 7,
+        p.outerRadius,
+        p.startAngle,
+        p.endAngle
+      );
+
+      ctx.closePath();
+
+      ctx.fillStyle = shadeColor(color, 0.62);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 2;
+
+      ctx.fill();
+    });
+
+    ctx.restore();
+  },
+
+  // Laterais e topo das barras
+  afterDatasetsDraw(chartInstance) {
+
+    if (chartInstance.config.type !== "bar") return;
+
+    const ctx = chartInstance.ctx;
+    const meta = chartInstance.getDatasetMeta(0);
+    const dataset = chartInstance.data.datasets[0];
+    const color = dataset.backgroundColor;
+
+    ctx.save();
+
+    meta.data.forEach(bar => {
+
+      const p = bar.getProps([
+        "x",
+        "y",
+        "base",
+        "width"
+      ], true);
+
+      if (p.base <= p.y + 0.5) return;
+
+      const left = p.x - p.width / 2;
+      const right = p.x + p.width / 2;
+      const top = p.y;
+      const bottom = p.base;
+
+      const depthX = 5;
+      const depthY = 3;
+
+      // Lateral direita
+      ctx.beginPath();
+      ctx.moveTo(right, top);
+      ctx.lineTo(right + depthX, top - depthY);
+      ctx.lineTo(right + depthX, bottom - depthY);
+      ctx.lineTo(right, bottom);
+      ctx.closePath();
+
+      ctx.fillStyle = shadeColor(color, 0.68);
+      ctx.fill();
+
+      // Face superior
+      ctx.beginPath();
+      ctx.moveTo(left, top);
+      ctx.lineTo(right, top);
+      ctx.lineTo(right + depthX, top - depthY);
+      ctx.lineTo(left + depthX, top - depthY);
+      ctx.closePath();
+
+      ctx.fillStyle = shadeColor(color, 1.18);
+      ctx.fill();
+    });
+
+    ctx.restore();
+  }
+};
+
+
+// =====================================================
+// DADOS E FUNÇÕES GERAIS
+// =====================================================
 
 function normalizeTeams(value) {
   if (!Array.isArray(value) || value.length === 0) return null;
@@ -111,6 +245,10 @@ function updateDate() {
 }
 
 
+// =====================================================
+// ATUALIZAÇÃO DO DASHBOARD
+// =====================================================
+
 function updateDashboard() {
   const totalOpen = teams.reduce((sum, team) => sum + team.open, 0);
 
@@ -167,7 +305,9 @@ function updateTable() {
 }
 
 
-// GRÁFICO PRINCIPAL DE BARRAS
+// =====================================================
+// GRÁFICO PRINCIPAL DE BARRAS COM EFEITO 3D
+// =====================================================
 
 function updateChart() {
   const canvas = $("teamsChart");
@@ -194,6 +334,13 @@ function updateChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+
+      layout: {
+        padding: {
+          top: 12,
+          right: 8
+        }
+      },
 
       plugins: {
         legend: {
@@ -232,12 +379,14 @@ function updateChart() {
       }
     },
 
-    plugins: [ChartDataLabels]
+    plugins: [subtle3DPlugin, ChartDataLabels]
   });
 }
 
 
-// GRÁFICO DE PIZZA: DESEMPENHO POR EQUIPE
+// =====================================================
+// GRÁFICO DE PIZZA COM EFEITO 3D
+// =====================================================
 
 function updatePerformanceChart() {
   const canvas = $("performanceChart");
@@ -304,10 +453,14 @@ function updatePerformanceChart() {
       }
     },
 
-    plugins: [ChartDataLabels]
+    plugins: [subtle3DPlugin, ChartDataLabels]
   });
 }
 
+
+// =====================================================
+// SALVAR NO FIRESTORE
+// =====================================================
 
 async function saveToFirestore(message = "Dados salvos e sincronizados.") {
   if (
@@ -327,7 +480,9 @@ async function saveToFirestore(message = "Dados salvos e sincronizados.") {
 }
 
 
+// =====================================================
 // GERENCIAMENTO DE EQUIPES
+// =====================================================
 
 function renderTeamManagement() {
   const container = $("teamManagementList");
@@ -430,7 +585,9 @@ async function deleteTeam(index) {
 }
 
 
+// =====================================================
 // LOGIN
+// =====================================================
 
 async function handleLogin(event) {
   event.preventDefault();
@@ -464,7 +621,9 @@ async function handleLogin(event) {
 }
 
 
-// FIRESTORE
+// =====================================================
+// FIRESTORE E SINCRONIZAÇÃO
+// =====================================================
 
 async function startFirestoreListener(user) {
   if (unsubscribeDashboard) {
@@ -557,7 +716,9 @@ function configureAdminControls() {
 }
 
 
+// =====================================================
 // EVENTOS
+// =====================================================
 
 $("loginForm").addEventListener("submit", handleLogin);
 
@@ -571,7 +732,9 @@ $("logoutButton").addEventListener("click", async () => {
 });
 
 
+// =====================================================
 // ATUALIZAR INDICADORES
+// =====================================================
 
 $("updateForm").addEventListener("submit", async event => {
   event.preventDefault();
@@ -607,7 +770,9 @@ $("updateForm").addEventListener("submit", async event => {
 });
 
 
+// =====================================================
 // ADICIONAR EQUIPE
+// =====================================================
 
 $("addTeamButton").addEventListener("click", async () => {
   const input = $("newTeamInput");
@@ -639,7 +804,9 @@ $("addTeamButton").addEventListener("click", async () => {
 });
 
 
+// =====================================================
 // EXPORTAR BACKUP
+// =====================================================
 
 $("exportButton").addEventListener("click", () => {
   const blob = new Blob(
@@ -659,7 +826,9 @@ $("exportButton").addEventListener("click", () => {
 });
 
 
+// =====================================================
 // IMPORTAR BACKUP
+// =====================================================
 
 $("importInput").addEventListener("change", event => {
   const file = event.target.files[0];
@@ -705,7 +874,9 @@ $("importInput").addEventListener("change", event => {
 });
 
 
+// =====================================================
 // ZERAR INDICADORES
+// =====================================================
 
 $("resetButton").addEventListener("click", async () => {
   if (!confirm(
@@ -733,7 +904,9 @@ $("resetButton").addEventListener("click", async () => {
 });
 
 
+// =====================================================
 // AUTENTICAÇÃO E SINCRONIZAÇÃO FIREBASE
+// =====================================================
 
 onAuthStateChanged(auth, async user => {
   currentUser = user;
@@ -766,7 +939,9 @@ onAuthStateChanged(auth, async user => {
 });
 
 
+// =====================================================
 // INICIALIZAÇÃO
+// =====================================================
 
 updateDate();
 updateDashboard();
