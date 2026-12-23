@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#0b1220">
   <title>Dashboard | Chamados de TI</title>
   <link rel="stylesheet" href="style.css">
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 </head>
 <body>
   <div class="app">
@@ -30,20 +32,11 @@
           <div class="kpi-value" id="totalOpen">0</div>
           <div class="kpi-description">Total pendente de atendimento</div>
         </article>
-        <article class="kpi-card">
-          <div class="kpi-label">Chamados resolvidos</div>
-          <div class="kpi-value" id="totalResolved">0</div>
-          <div class="kpi-description">Total de chamados concluídos</div>
-        </article>
+
         <article class="kpi-card">
           <div class="kpi-label">Equipes monitoradas</div>
           <div class="kpi-value" id="totalTeams">0</div>
           <div class="kpi-description">Equipes cadastradas no painel</div>
-        </article>
-        <article class="kpi-card">
-          <div class="kpi-label">Total de chamados</div>
-          <div class="kpi-value" id="totalTickets">0</div>
-          <div class="kpi-description">Abertos + resolvidos</div>
         </article>
       </section>
 
@@ -51,8 +44,8 @@
         <article class="panel chart-panel">
           <div class="panel-heading">
             <div>
-              <h2>Desempenho por equipe</h2>
-              <p>Comparativo de chamados abertos e resolvidos</p>
+              <h2>Chamados abertos por equipe</h2>
+              <p>Quantidade de chamados pendentes em cada equipe</p>
             </div>
             <span class="panel-tag">VISÃO GERAL</span>
           </div>
@@ -64,11 +57,13 @@
         <article class="panel ranking-panel">
           <div class="panel-heading">
             <div>
-              <h2>Ranking de resolução</h2>
-              <p>Equipes com maior volume resolvido</p>
+              <h2>Desempenho por equipe</h2>
+              <p>Distribuição dos chamados abertos entre as equipes</p>
             </div>
           </div>
-          <div id="rankingList" class="ranking-list"></div>
+          <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+          </div>
         </article>
       </section>
 
@@ -76,19 +71,17 @@
         <div class="panel-heading">
           <div>
             <h2>Indicadores por equipe</h2>
-            <p>Consolidado de chamados informados</p>
+            <p>Consolidado de chamados em aberto</p>
           </div>
           <span class="panel-tag">DADOS ATUAIS</span>
         </div>
+
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
                 <th>Equipe</th>
                 <th>Chamados abertos</th>
-                <th>Chamados resolvidos</th>
-                <th>Total</th>
-                <th>Taxa de resolução</th>
               </tr>
             </thead>
             <tbody id="teamsTable"></tbody>
@@ -103,17 +96,21 @@
             <p>Entre com sua conta para atualizar os indicadores.</p>
           </div>
         </div>
+
         <form id="loginForm" class="update-form">
           <div class="form-group">
             <label for="loginEmail">E-mail</label>
             <input type="email" id="loginEmail" autocomplete="username" required>
           </div>
+
           <div class="form-group">
             <label for="loginPassword">Senha</label>
             <input type="password" id="loginPassword" autocomplete="current-password" required>
           </div>
+
           <button type="submit" class="primary-button" id="loginButton">Entrar</button>
         </form>
+
         <p id="loginFeedback" class="feedback" aria-live="polite"></p>
       </section>
 
@@ -131,14 +128,12 @@
             <label for="teamSelect">Equipe</label>
             <select id="teamSelect" required></select>
           </div>
+
           <div class="form-group">
             <label for="openInput">Chamados abertos</label>
             <input type="number" id="openInput" min="0" step="1" value="0" required>
           </div>
-          <div class="form-group">
-            <label for="resolvedInput">Chamados resolvidos</label>
-            <input type="number" id="resolvedInput" min="0" step="1" value="0" required>
-          </div>
+
           <button type="submit" class="primary-button">Atualizar indicadores</button>
         </form>
 
