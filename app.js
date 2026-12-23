@@ -244,6 +244,7 @@ function updateDate() {
 // DESTAQUES: EQUIPE COM MAIS E MENOS CHAMADOS
 // =====================================================
 
+
 function updateTeamHighlights() {
 
   const topName = $("topTeamName");
@@ -253,10 +254,10 @@ function updateTeamHighlights() {
 
   if (!teams.length) {
     topName.textContent = "—";
-    topCount.textContent = "Nenhuma equipe cadastrada";
+    topCount.textContent = "0";
 
     bottomName.textContent = "—";
-    bottomCount.textContent = "Nenhuma equipe cadastrada";
+    bottomCount.textContent = "0";
 
     return;
   }
@@ -266,10 +267,10 @@ function updateTeamHighlights() {
   // Quando todas as equipes estão zeradas
   if (totalOpen === 0) {
     topName.textContent = "Sem chamados";
-    topCount.textContent = "0 chamados abertos";
+    topCount.textContent = "0";
 
     bottomName.textContent = "Sem chamados";
-    bottomCount.textContent = "0 chamados abertos";
+    bottomCount.textContent = "0";
 
     return;
   }
@@ -284,13 +285,13 @@ function updateTeamHighlights() {
     ? "Empate: " + topTeams.map(team => team.name).join(", ")
     : topTeams[0].name;
 
-  topCount.textContent = formatNumber(highest) + " chamados abertos";
+  topCount.textContent = formatNumber(highest);
 
   bottomName.textContent = bottomTeams.length > 1
     ? "Empate: " + bottomTeams.map(team => team.name).join(", ")
     : bottomTeams[0].name;
 
-  bottomCount.textContent = formatNumber(lowest) + " chamados abertos";
+  bottomCount.textContent = formatNumber(lowest);
 }
 
 
