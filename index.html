@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -19,7 +18,7 @@
       </div>
       <div class="header-right">
         <span class="live-indicator"></span>
-        <span>Painel operacional</span>
+        <span id="connectionStatus">Conectando ao banco...</span>
         <span id="currentDate" class="date"></span>
       </div>
     </header>
@@ -31,19 +30,16 @@
           <div class="kpi-value" id="totalOpen">0</div>
           <div class="kpi-description">Total pendente de atendimento</div>
         </article>
-
         <article class="kpi-card">
           <div class="kpi-label">Chamados resolvidos</div>
           <div class="kpi-value" id="totalResolved">0</div>
           <div class="kpi-description">Total de chamados concluídos</div>
         </article>
-
         <article class="kpi-card">
           <div class="kpi-label">Equipes monitoradas</div>
-          <div class="kpi-value" id="totalTeams">5</div>
+          <div class="kpi-value" id="totalTeams">0</div>
           <div class="kpi-description">Equipes cadastradas no painel</div>
         </article>
-
         <article class="kpi-card">
           <div class="kpi-label">Total de chamados</div>
           <div class="kpi-value" id="totalTickets">0</div>
@@ -84,7 +80,6 @@
           </div>
           <span class="panel-tag">DADOS ATUAIS</span>
         </div>
-
         <div class="table-wrapper">
           <table>
             <thead>
@@ -101,12 +96,34 @@
         </div>
       </section>
 
-      <section class="panel management-panel">
+      <section class="panel management-panel" id="loginPanel">
+        <div class="panel-heading">
+          <div>
+            <h2>Acesso administrativo</h2>
+            <p>Entre com sua conta para atualizar os indicadores.</p>
+          </div>
+        </div>
+        <form id="loginForm" class="update-form">
+          <div class="form-group">
+            <label for="loginEmail">E-mail</label>
+            <input type="email" id="loginEmail" autocomplete="username" required>
+          </div>
+          <div class="form-group">
+            <label for="loginPassword">Senha</label>
+            <input type="password" id="loginPassword" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="primary-button" id="loginButton">Entrar</button>
+        </form>
+        <p id="loginFeedback" class="feedback" aria-live="polite"></p>
+      </section>
+
+      <section class="panel management-panel" id="adminPanel" hidden>
         <div class="panel-heading">
           <div>
             <h2>Atualização dos indicadores</h2>
-            <p>Informe os números atuais de cada equipe</p>
+            <p id="adminIdentity">Modo administrador</p>
           </div>
+          <button type="button" id="logoutButton" class="secondary-button">Sair</button>
         </div>
 
         <form id="updateForm" class="update-form">
@@ -114,64 +131,40 @@
             <label for="teamSelect">Equipe</label>
             <select id="teamSelect" required></select>
           </div>
-
           <div class="form-group">
             <label for="openInput">Chamados abertos</label>
             <input type="number" id="openInput" min="0" step="1" value="0" required>
           </div>
-
           <div class="form-group">
             <label for="resolvedInput">Chamados resolvidos</label>
             <input type="number" id="resolvedInput" min="0" step="1" value="0" required>
           </div>
-
-          <button type="submit" class="primary-button">
-            Atualizar indicadores
-          </button>
+          <button type="submit" class="primary-button">Atualizar indicadores</button>
         </form>
 
         <div class="management-section">
           <h3>Adicionar equipe</h3>
           <p>Cadastre uma nova equipe para acompanhar seus indicadores.</p>
-
           <div class="add-team">
-            <input
-              type="text"
-              id="newTeamInput"
-              placeholder="Digite o nome da nova equipe"
-              maxlength="50"
-            >
-            <button type="button" id="addTeamButton" class="secondary-button">
-              + Adicionar equipe
-            </button>
+            <input type="text" id="newTeamInput" placeholder="Digite o nome da nova equipe" maxlength="50">
+            <button type="button" id="addTeamButton" class="secondary-button">+ Adicionar equipe</button>
           </div>
         </div>
 
         <div class="management-section">
           <h3>Editar nomes das equipes</h3>
           <p>Altere os nomes sem perder os indicadores já cadastrados. Você também pode excluir equipes.</p>
-
           <div id="teamManagementList" class="team-management-list"></div>
         </div>
 
         <div class="management-section backup-section">
           <h3>Backup dos dados</h3>
           <p>Exporte uma cópia dos indicadores ou importe um backup anterior.</p>
-
           <div class="data-actions">
-            <button type="button" id="exportButton" class="secondary-button">
-              Exportar backup
-            </button>
-
-            <label for="importInput" class="secondary-button import-label">
-              Importar backup
-            </label>
-
+            <button type="button" id="exportButton" class="secondary-button">Exportar backup</button>
+            <label for="importInput" class="secondary-button import-label">Importar backup</label>
             <input type="file" id="importInput" accept=".json,application/json" hidden>
-
-            <button type="button" id="resetButton" class="danger-button">
-              Limpar indicadores
-            </button>
+            <button type="button" id="resetButton" class="danger-button">Limpar indicadores</button>
           </div>
         </div>
 
@@ -181,10 +174,10 @@
 
     <footer>
       <span>Dashboard de Chamados de TI</span>
-      <span>Atualizado automaticamente após cada alteração</span>
+      <span>Dados sincronizados pelo Firebase Firestore</span>
     </footer>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
