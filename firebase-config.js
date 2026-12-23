@@ -5,12 +5,12 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.5/firebas
 
 // Configuração do seu projeto Firebase
 const firebaseConfig = {
-  apiKey: "COLE_SUA_API_KEY_AQUI",
-  authDomain: "COLE_SEU_PROJECT_ID.firebaseapp.com",
-  projectId: "COLE_SEU_PROJECT_ID",
-  storageBucket: "COLE_SEU_STORAGE_BUCKET",
-  messagingSenderId: "COLE_SEU_MESSAGING_SENDER_ID",
-  appId: "COLE_SEU_APP_ID"
+  apiKey: "AIzaSyDyljRPyaVQZcvLEDkWr5x3YjohFjno4l0",
+  authDomain: "ti-dashboard-4b070.firebaseapp.com",
+  projectId: "ti-dashboard-4b070",
+  storageBucket: "ti-dashboard-4b070.firebasestorage.app",
+  messagingSenderId: "680221498171",
+  appId: "1:680221498171:web:9d72aa1143159fe418751e"
 };
 
 // Inicialização do Firebase
