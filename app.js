@@ -8,7 +8,6 @@ import {
 
 import {
   doc,
-  getDoc,
   setDoc,
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
@@ -27,6 +26,7 @@ const dashboardRef = doc(db, "dashboard", "current");
 
 let teams = DEFAULT_TEAMS.map(team => ({ ...team }));
 let chart = null;
+let performanceChart = null;
 let currentUser = null;
 let isAdmin = false;
 let unsubscribeDashboard = null;
@@ -41,7 +41,8 @@ function normalizeTeams(value) {
   const normalized = value.map(team => ({
     name: String(team?.name || "").trim(),
     open: Number(team?.open),
-    resolved: Number(team?.resolved)
+    // Mantido apenas para compatibilidade com backups antigos.
+    resolved: Number(team?.resolved ?? 0)
   }));
 
   const valid = normalized.every(team =>
@@ -63,11 +64,8 @@ function normalizeTeams(value) {
 function readLocalBackup() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-
     if (!saved) return null;
-
     return normalizeTeams(JSON.parse(saved));
-
   } catch (error) {
     console.warn("Não foi possível ler os dados locais:", error);
     return null;
@@ -82,7 +80,6 @@ function formatNumber(value) {
 
 function showFeedback(message, isError = false) {
   const element = $("feedback");
-
   if (!element) return;
 
   element.textContent = message;
@@ -92,7 +89,6 @@ function showFeedback(message, isError = false) {
 
 function showLoginFeedback(message, isError = false) {
   const element = $("loginFeedback");
-
   element.textContent = message;
   element.style.color = isError ? "#fb7185" : "#34d399";
 }
@@ -100,7 +96,6 @@ function showLoginFeedback(message, isError = false) {
 
 function setConnectionStatus(message, isError = false) {
   const element = $("connectionStatus");
-
   element.textContent = message;
   element.style.color = isError ? "#fb7185" : "";
 }
@@ -118,17 +113,14 @@ function updateDate() {
 
 function updateDashboard() {
   const totalOpen = teams.reduce((sum, team) => sum + team.open, 0);
-  const totalResolved = teams.reduce((sum, team) => sum + team.resolved, 0);
 
   $("totalOpen").textContent = formatNumber(totalOpen);
-  $("totalResolved").textContent = formatNumber(totalResolved);
   $("totalTeams").textContent = formatNumber(teams.length);
-  $("totalTickets").textContent = formatNumber(totalOpen + totalResolved);
 
   updateTeamSelect();
   updateTable();
-  updateRanking();
   updateChart();
+  updatePerformanceChart();
 
   if (isAdmin) renderTeamManagement();
 }
@@ -136,19 +128,15 @@ function updateDashboard() {
 
 function updateTeamSelect() {
   const select = $("teamSelect");
-
   if (!select) return;
 
   const previousValue = select.value;
-
   select.innerHTML = "";
 
   teams.forEach((team, index) => {
     const option = document.createElement("option");
-
     option.value = index;
     option.textContent = team.name;
-
     select.appendChild(option);
   });
 
@@ -160,84 +148,26 @@ function updateTeamSelect() {
 
 function updateTable() {
   const tbody = $("teamsTable");
-
   tbody.innerHTML = "";
 
   teams.forEach(team => {
-    const total = team.open + team.resolved;
-
-    const rate = total
-      ? ((team.resolved / total) * 100).toFixed(1)
-      : "0.0";
-
     const row = document.createElement("tr");
 
-    const cells = [
-      [team.name, "team-name"],
-      [formatNumber(team.open), "open-number"],
-      [formatNumber(team.resolved), "resolved-number"],
-      [formatNumber(total), ""],
-      [rate + "%", "rate"]
-    ];
+    const nameCell = document.createElement("td");
+    nameCell.textContent = team.name;
+    nameCell.className = "team-name";
 
-    cells.forEach(([value, className]) => {
-      const td = document.createElement("td");
+    const openCell = document.createElement("td");
+    openCell.textContent = formatNumber(team.open);
+    openCell.className = "open-number";
 
-      td.textContent = value;
-
-      if (className) td.className = className;
-
-      row.appendChild(td);
-    });
-
+    row.append(nameCell, openCell);
     tbody.appendChild(row);
   });
 }
 
 
-function updateRanking() {
-  const container = $("rankingList");
-
-  container.innerHTML = "";
-
-  const sorted = [...teams].sort((a, b) => b.resolved - a.resolved);
-
-  const max = Math.max(...sorted.map(team => team.resolved), 1);
-
-  sorted.forEach((team, index) => {
-    const item = document.createElement("div");
-    item.className = "ranking-item";
-
-    const position = document.createElement("div");
-    position.className = "ranking-position";
-    position.textContent = String(index + 1).padStart(2, "0");
-
-    const info = document.createElement("div");
-
-    const name = document.createElement("div");
-    name.className = "ranking-name";
-    name.textContent = team.name;
-
-    const bar = document.createElement("div");
-    bar.className = "ranking-bar";
-
-    const fill = document.createElement("div");
-    fill.className = "ranking-fill";
-    fill.style.width = (team.resolved / max * 100) + "%";
-
-    bar.appendChild(fill);
-    info.append(name, bar);
-
-    const value = document.createElement("div");
-    value.className = "ranking-value";
-    value.textContent = formatNumber(team.resolved);
-
-    item.append(position, info, value);
-
-    container.appendChild(item);
-  });
-}
-
+// GRÁFICO PRINCIPAL DE BARRAS
 
 function updateChart() {
   const canvas = $("teamsChart");
@@ -257,13 +187,6 @@ function updateChart() {
           backgroundColor: "#fbbf24",
           borderRadius: 5,
           barPercentage: 0.7
-        },
-        {
-          label: "Chamados resolvidos",
-          data: teams.map(team => team.resolved),
-          backgroundColor: "#34d399",
-          borderRadius: 5,
-          barPercentage: 0.7
         }
       ]
     },
@@ -272,19 +195,20 @@ function updateChart() {
       responsive: true,
       maintainAspectRatio: false,
 
-      interaction: {
-        mode: "index",
-        intersect: false
-      },
-
       plugins: {
         legend: {
-          position: "bottom",
-          labels: {
-            color: "#cbd5e1",
-            usePointStyle: true,
-            padding: 20
-          }
+          display: false
+        },
+
+        datalabels: {
+          anchor: "end",
+          align: "top",
+          color: "#ffffff",
+          font: {
+            weight: "bold",
+            size: 13
+          },
+          formatter: value => formatNumber(value)
         }
       },
 
@@ -296,6 +220,7 @@ function updateChart() {
 
         y: {
           beginAtZero: true,
+          grace: "15%",
           ticks: {
             color: "#94a3b8",
             precision: 0
@@ -305,13 +230,86 @@ function updateChart() {
           }
         }
       }
-    }
+    },
+
+    plugins: [ChartDataLabels]
+  });
+}
+
+
+// GRÁFICO DE PIZZA: DESEMPENHO POR EQUIPE
+
+function updatePerformanceChart() {
+  const canvas = $("performanceChart");
+
+  if (performanceChart) performanceChart.destroy();
+
+  const totalOpen = teams.reduce((sum, team) => sum + team.open, 0);
+
+  performanceChart = new Chart(canvas, {
+    type: "pie",
+
+    data: {
+      labels: teams.map(team => team.name),
+
+      datasets: [
+        {
+          data: teams.map(team => team.open),
+          backgroundColor: [
+            "#fbbf24",
+            "#38bdf8",
+            "#34d399",
+            "#a78bfa",
+            "#fb7185",
+            "#f97316",
+            "#2dd4bf",
+            "#818cf8",
+            "#e879f9",
+            "#a3e635"
+          ],
+          borderColor: "#0b1220",
+          borderWidth: 3
+        }
+      ]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            color: "#cbd5e1",
+            usePointStyle: true,
+            padding: 15
+          }
+        },
+
+        datalabels: {
+          color: "#ffffff",
+          font: {
+            weight: "bold",
+            size: 12
+          },
+          formatter: (value) => {
+            if (!totalOpen || value === 0) return "";
+
+            const percentage = (value / totalOpen) * 100;
+
+            return formatNumber(value) + "\n" + percentage.toFixed(1) + "%";
+          }
+        }
+      }
+    },
+
+    plugins: [ChartDataLabels]
   });
 }
 
 
 async function saveToFirestore(message = "Dados salvos e sincronizados.") {
-
   if (
     !isAdmin ||
     currentUser?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()
@@ -329,9 +327,10 @@ async function saveToFirestore(message = "Dados salvos e sincronizados.") {
 }
 
 
+// GERENCIAMENTO DE EQUIPES
+
 function renderTeamManagement() {
   const container = $("teamManagementList");
-
   container.innerHTML = "";
 
   teams.forEach((team, index) => {
@@ -339,18 +338,12 @@ function renderTeamManagement() {
     row.className = "team-edit-row";
 
     const input = document.createElement("input");
-
     input.type = "text";
     input.value = team.name;
     input.maxLength = 50;
-
-    input.setAttribute(
-      "aria-label",
-      "Nome da equipe " + (index + 1)
-    );
+    input.setAttribute("aria-label", "Nome da equipe " + (index + 1));
 
     const saveButton = document.createElement("button");
-
     saveButton.type = "button";
     saveButton.className = "save-team-button";
     saveButton.textContent = "Salvar nome";
@@ -367,7 +360,6 @@ function renderTeamManagement() {
     });
 
     const deleteButton = document.createElement("button");
-
     deleteButton.type = "button";
     deleteButton.className = "delete-team-button";
     deleteButton.textContent = "Excluir";
@@ -377,7 +369,6 @@ function renderTeamManagement() {
     });
 
     row.append(input, saveButton, deleteButton);
-
     container.appendChild(row);
   });
 }
@@ -391,31 +382,23 @@ async function renameTeam(index, newName) {
   }
 
   if (
-    teams.some(
-      (team, i) =>
-        i !== index &&
-        team.name.toLowerCase() === name.toLowerCase()
+    teams.some((team, i) =>
+      i !== index && team.name.toLowerCase() === name.toLowerCase()
     )
   ) {
     return showFeedback("Já existe uma equipe com esse nome.", true);
   }
 
   const previous = teams.map(team => ({ ...team }));
-
   teams[index].name = name;
 
   try {
     await saveToFirestore("Nome da equipe salvo e sincronizado.");
     updateDashboard();
-
   } catch (error) {
     teams = previous;
     updateDashboard();
-
-    showFeedback(
-      "Falha ao salvar no Firestore: " + error.message,
-      true
-    );
+    showFeedback("Falha ao salvar no Firestore: " + error.message, true);
   }
 }
 
@@ -429,33 +412,25 @@ async function deleteTeam(index) {
 
   const team = teams[index];
 
-  if (
-    !confirm(
-      `Tem certeza que deseja excluir a equipe "${team.name}" e seus indicadores?`
-    )
-  ) {
+  if (!confirm(`Tem certeza que deseja excluir a equipe "${team.name}" e seus indicadores?`)) {
     return;
   }
 
   const previous = teams.map(item => ({ ...item }));
-
   teams.splice(index, 1);
 
   try {
     await saveToFirestore("Equipe excluída e sincronizada.");
     updateDashboard();
-
   } catch (error) {
     teams = previous;
     updateDashboard();
-
-    showFeedback(
-      "Falha ao excluir: " + error.message,
-      true
-    );
+    showFeedback("Falha ao excluir: " + error.message, true);
   }
 }
 
+
+// LOGIN
 
 async function handleLogin(event) {
   event.preventDefault();
@@ -468,7 +443,6 @@ async function handleLogin(event) {
       "Este e-mail não está autorizado a administrar o painel.",
       true
     );
-
     return;
   }
 
@@ -476,27 +450,23 @@ async function handleLogin(event) {
 
   try {
     await signInWithEmailAndPassword(auth, email, password);
-
     $("loginPassword").value = "";
-
     showLoginFeedback("Login realizado.");
-
   } catch (error) {
     console.error(error);
-
     showLoginFeedback(
       "Não foi possível entrar. Confira o e-mail e a senha.",
       true
     );
-
   } finally {
     $("loginButton").disabled = false;
   }
 }
 
 
-async function startFirestoreListener(user) {
+// FIRESTORE
 
+async function startFirestoreListener(user) {
   if (unsubscribeDashboard) {
     unsubscribeDashboard();
   }
@@ -507,40 +477,30 @@ async function startFirestoreListener(user) {
     dashboardRef,
 
     async snapshot => {
-
       if (snapshot.exists()) {
-
         const remoteTeams = normalizeTeams(snapshot.data().teams);
 
         if (!remoteTeams) {
           setConnectionStatus("Dados inválidos no banco", true);
-
           showFeedback(
             "O documento do Firestore existe, mas os dados de equipes estão em formato inválido.",
             true
           );
-
           return;
         }
 
         teams = remoteTeams;
-
         updateDashboard();
-
         setConnectionStatus("Dados sincronizados");
-
         return;
       }
 
-
-      // Migração inicial: somente a conta administradora cria o documento.
+      // Inicialização do banco: somente o administrador cria o documento.
 
       if (isAdmin && !creatingInitialDocument) {
-
         creatingInitialDocument = true;
 
         try {
-
           const localTeams = readLocalBackup();
 
           teams = localTeams || DEFAULT_TEAMS.map(team => ({ ...team }));
@@ -561,110 +521,71 @@ async function startFirestoreListener(user) {
           );
 
         } catch (error) {
-
           console.error(error);
-
           setConnectionStatus("Erro ao inicializar banco", true);
-
           showFeedback(
             "Não foi possível gravar no Firestore: " + error.message,
             true
           );
-
         } finally {
-
           creatingInitialDocument = false;
-
         }
 
       } else {
-
         teams = DEFAULT_TEAMS.map(team => ({ ...team }));
-
         updateDashboard();
-
-        setConnectionStatus(
-          "Aguardando administrador inicializar os dados"
-        );
-
+        setConnectionStatus("Aguardando administrador inicializar os dados");
       }
-
     },
 
     error => {
-
       console.error("Erro na leitura do Firestore:", error);
-
       setConnectionStatus("Erro de conexão com o banco", true);
-
-      showFeedback(
-        "Erro ao ler Firestore: " + error.message,
-        true
-      );
-
+      showFeedback("Erro ao ler Firestore: " + error.message, true);
     }
   );
 }
 
 
 function configureAdminControls() {
-
   $("loginPanel").hidden = isAdmin;
   $("adminPanel").hidden = !isAdmin;
 
   if (isAdmin) {
-    $("adminIdentity").textContent =
-      `Conectado como ${currentUser.email}`;
+    $("adminIdentity").textContent = `Conectado como ${currentUser.email}`;
   }
 }
 
 
-// LOGIN
+// EVENTOS
 
 $("loginForm").addEventListener("submit", handleLogin);
 
 
-// LOGOUT
-
 $("logoutButton").addEventListener("click", async () => {
-
   try {
     await signOut(auth);
-
   } catch (error) {
-
-    showFeedback(
-      "Erro ao sair: " + error.message,
-      true
-    );
-
+    showFeedback("Erro ao sair: " + error.message, true);
   }
-
 });
 
 
 // ATUALIZAR INDICADORES
 
 $("updateForm").addEventListener("submit", async event => {
-
   event.preventDefault();
 
   const index = Number($("teamSelect").value);
   const open = Number($("openInput").value);
-  const resolved = Number($("resolvedInput").value);
 
   if (!teams[index]) {
     return showFeedback("Selecione uma equipe válida.", true);
   }
 
-  if (
-    !Number.isSafeInteger(open) ||
-    !Number.isSafeInteger(resolved) ||
-    open < 0 ||
-    resolved < 0
-  ) {
+  if (!Number.isSafeInteger(open) || open < 0) {
     return showFeedback(
-      "Informe números inteiros válidos, iguais ou maiores que zero.",
+      "Informe um número inteiro válido, igual ou maior que zero.",
       true
     );
   }
@@ -672,35 +593,23 @@ $("updateForm").addEventListener("submit", async event => {
   const previous = teams.map(team => ({ ...team }));
 
   teams[index].open = open;
-  teams[index].resolved = resolved;
 
   try {
-
     await saveToFirestore(
       "Indicadores atualizados e sincronizados para todos!"
     );
-
     updateDashboard();
-
   } catch (error) {
-
     teams = previous;
     updateDashboard();
-
-    showFeedback(
-      "Falha ao salvar no Firestore: " + error.message,
-      true
-    );
-
+    showFeedback("Falha ao salvar: " + error.message, true);
   }
-
 });
 
 
 // ADICIONAR EQUIPE
 
 $("addTeamButton").addEventListener("click", async () => {
-
   const input = $("newTeamInput");
   const name = input.value.trim();
 
@@ -708,11 +617,7 @@ $("addTeamButton").addEventListener("click", async () => {
     return showFeedback("Informe o nome da equipe.", true);
   }
 
-  if (
-    teams.some(
-      team => team.name.toLowerCase() === name.toLowerCase()
-    )
-  ) {
+  if (teams.some(team => team.name.toLowerCase() === name.toLowerCase())) {
     return showFeedback("Essa equipe já está cadastrada.", true);
   }
 
@@ -723,105 +628,73 @@ $("addTeamButton").addEventListener("click", async () => {
   });
 
   try {
-
     await saveToFirestore("Equipe adicionada e sincronizada.");
-
     input.value = "";
-
     updateDashboard();
-
   } catch (error) {
-
     teams.pop();
     updateDashboard();
-
-    showFeedback(
-      "Falha ao salvar: " + error.message,
-      true
-    );
-
+    showFeedback("Falha ao salvar: " + error.message, true);
   }
-
 });
 
 
 // EXPORTAR BACKUP
 
 $("exportButton").addEventListener("click", () => {
-
   const blob = new Blob(
     [JSON.stringify(teams, null, 2)],
     { type: "application/json" }
   );
 
   const url = URL.createObjectURL(blob);
-
   const link = document.createElement("a");
 
   link.href = url;
   link.download = "backup-chamados-ti.json";
-
   link.click();
 
   URL.revokeObjectURL(url);
-
   showFeedback("Backup exportado com sucesso!");
-
 });
 
 
 // IMPORTAR BACKUP
 
 $("importInput").addEventListener("change", event => {
-
   const file = event.target.files[0];
-
   if (!file) return;
 
   const reader = new FileReader();
 
   reader.onload = async () => {
+    let imported;
 
-    const imported = normalizeTeams(JSON.parse(reader.result));
+    try {
+      imported = normalizeTeams(JSON.parse(reader.result));
+    } catch (error) {
+      imported = null;
+    }
 
     if (!imported) {
-
-      showFeedback(
-        "Backup inválido. Nenhuma alteração foi feita.",
-        true
-      );
-
+      showFeedback("Backup inválido. Nenhuma alteração foi feita.", true);
       event.target.value = "";
-
       return;
     }
 
     const previous = teams.map(team => ({ ...team }));
-
     teams = imported;
 
     try {
-
-      await saveToFirestore(
-        "Backup importado para o Firebase e sincronizado!"
-      );
-
+      await saveToFirestore("Backup importado para o Firebase e sincronizado!");
       updateDashboard();
-
     } catch (error) {
-
       teams = previous;
       updateDashboard();
-
-      showFeedback(
-        "Falha ao importar: " + error.message,
-        true
-      );
-
+      showFeedback("Falha ao importar: " + error.message, true);
     }
 
     event.target.value = "";
-
   };
 
   reader.onerror = () => {
@@ -829,19 +702,15 @@ $("importInput").addEventListener("change", event => {
   };
 
   reader.readAsText(file);
-
 });
 
 
 // ZERAR INDICADORES
 
 $("resetButton").addEventListener("click", async () => {
-
-  if (
-    !confirm(
-      "Tem certeza que deseja zerar os indicadores de todas as equipes? Os nomes serão mantidos."
-    )
-  ) {
+  if (!confirm(
+    "Tem certeza que deseja zerar os indicadores de todas as equipes? Os nomes serão mantidos."
+  )) {
     return;
   }
 
@@ -854,32 +723,19 @@ $("resetButton").addEventListener("click", async () => {
   }));
 
   try {
-
-    await saveToFirestore(
-      "Indicadores zerados e sincronizados."
-    );
-
+    await saveToFirestore("Indicadores zerados e sincronizados.");
     updateDashboard();
-
   } catch (error) {
-
     teams = previous;
     updateDashboard();
-
-    showFeedback(
-      "Falha ao zerar: " + error.message,
-      true
-    );
-
+    showFeedback("Falha ao zerar: " + error.message, true);
   }
-
 });
 
 
 // AUTENTICAÇÃO E SINCRONIZAÇÃO FIREBASE
 
 onAuthStateChanged(auth, async user => {
-
   currentUser = user;
 
   isAdmin = Boolean(
@@ -889,36 +745,24 @@ onAuthStateChanged(auth, async user => {
   );
 
   if (user && !isAdmin) {
-
     await signOut(auth);
-
     currentUser = null;
     isAdmin = false;
-
   }
 
   configureAdminControls();
 
   if (unsubscribeDashboard) {
-
     unsubscribeDashboard();
-
     unsubscribeDashboard = null;
-
   }
 
   if (isAdmin) {
-
     setConnectionStatus("Administrador conectado");
-
     await startFirestoreListener(currentUser);
-
   } else {
-
     await startFirestoreListener(null);
-
   }
-
 });
 
 
