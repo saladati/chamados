@@ -56,7 +56,6 @@ const subtle3DPlugin = {
 
   id: "subtle3D",
 
-  // Profundidade discreta na pizza
   beforeDatasetsDraw(chartInstance) {
 
     if (chartInstance.config.type !== "pie") return;
@@ -106,7 +105,6 @@ const subtle3DPlugin = {
     ctx.restore();
   },
 
-  // Laterais e topo das barras
   afterDatasetsDraw(chartInstance) {
 
     if (chartInstance.config.type !== "bar") return;
@@ -137,7 +135,6 @@ const subtle3DPlugin = {
       const depthX = 5;
       const depthY = 3;
 
-      // Lateral direita
       ctx.beginPath();
       ctx.moveTo(right, top);
       ctx.lineTo(right + depthX, top - depthY);
@@ -148,7 +145,6 @@ const subtle3DPlugin = {
       ctx.fillStyle = shadeColor(color, 0.68);
       ctx.fill();
 
-      // Face superior
       ctx.beginPath();
       ctx.moveTo(left, top);
       ctx.lineTo(right, top);
@@ -175,7 +171,6 @@ function normalizeTeams(value) {
   const normalized = value.map(team => ({
     name: String(team?.name || "").trim(),
     open: Number(team?.open),
-    // Mantido apenas para compatibilidade com backups antigos.
     resolved: Number(team?.resolved ?? 0)
   }));
 
@@ -246,6 +241,60 @@ function updateDate() {
 
 
 // =====================================================
+// DESTAQUES: EQUIPE COM MAIS E MENOS CHAMADOS
+// =====================================================
+
+function updateTeamHighlights() {
+
+  const topName = $("topTeamName");
+  const topCount = $("topTeamCount");
+  const bottomName = $("bottomTeamName");
+  const bottomCount = $("bottomTeamCount");
+
+  if (!teams.length) {
+    topName.textContent = "—";
+    topCount.textContent = "Nenhuma equipe cadastrada";
+
+    bottomName.textContent = "—";
+    bottomCount.textContent = "Nenhuma equipe cadastrada";
+
+    return;
+  }
+
+  const totalOpen = teams.reduce((sum, team) => sum + team.open, 0);
+
+  // Quando todas as equipes estão zeradas
+  if (totalOpen === 0) {
+    topName.textContent = "Sem chamados";
+    topCount.textContent = "0 chamados abertos";
+
+    bottomName.textContent = "Sem chamados";
+    bottomCount.textContent = "0 chamados abertos";
+
+    return;
+  }
+
+  const highest = Math.max(...teams.map(team => team.open));
+  const lowest = Math.min(...teams.map(team => team.open));
+
+  const topTeams = teams.filter(team => team.open === highest);
+  const bottomTeams = teams.filter(team => team.open === lowest);
+
+  topName.textContent = topTeams.length > 1
+    ? "Empate: " + topTeams.map(team => team.name).join(", ")
+    : topTeams[0].name;
+
+  topCount.textContent = formatNumber(highest) + " chamados abertos";
+
+  bottomName.textContent = bottomTeams.length > 1
+    ? "Empate: " + bottomTeams.map(team => team.name).join(", ")
+    : bottomTeams[0].name;
+
+  bottomCount.textContent = formatNumber(lowest) + " chamados abertos";
+}
+
+
+// =====================================================
 // ATUALIZAÇÃO DO DASHBOARD
 // =====================================================
 
@@ -255,6 +304,7 @@ function updateDashboard() {
   $("totalOpen").textContent = formatNumber(totalOpen);
   $("totalTeams").textContent = formatNumber(teams.length);
 
+  updateTeamHighlights();
   updateTeamSelect();
   updateTable();
   updateChart();
@@ -653,8 +703,6 @@ async function startFirestoreListener(user) {
         setConnectionStatus("Dados sincronizados");
         return;
       }
-
-      // Inicialização do banco: somente o administrador cria o documento.
 
       if (isAdmin && !creatingInitialDocument) {
         creatingInitialDocument = true;
