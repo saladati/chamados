@@ -27,7 +27,6 @@ const dashboardRef = doc(db, "dashboard", "current");
 let teams = DEFAULT_TEAMS.map(team => ({ ...team }));
 let chart = null;
 let performanceChart = null;
-let resolvedChart = null;
 let currentUser = null;
 let isAdmin = false;
 let unsubscribeDashboard = null;
@@ -102,41 +101,43 @@ const subtle3DPlugin = {
     if (chartInstance.config.type !== "bar") return;
 
     const ctx = chartInstance.ctx;
-    const meta = chartInstance.getDatasetMeta(0);
-    const dataset = chartInstance.data.datasets[0];
-    const color = dataset.backgroundColor;
 
     ctx.save();
 
-    meta.data.forEach(bar => {
-      const p = bar.getProps(["x", "y", "base", "width"], true);
+    chartInstance.data.datasets.forEach((dataset, datasetIndex) => {
+      const meta = chartInstance.getDatasetMeta(datasetIndex);
+      const color = dataset.backgroundColor;
 
-      if (p.base <= p.y + 0.5) return;
+      meta.data.forEach(bar => {
+        const p = bar.getProps(["x", "y", "base", "width"], true);
 
-      const left = p.x - p.width / 2;
-      const right = p.x + p.width / 2;
-      const top = p.y;
-      const bottom = p.base;
-      const depthX = 5;
-      const depthY = 3;
+        if (p.base <= p.y + 0.5) return;
 
-      ctx.beginPath();
-      ctx.moveTo(right, top);
-      ctx.lineTo(right + depthX, top - depthY);
-      ctx.lineTo(right + depthX, bottom - depthY);
-      ctx.lineTo(right, bottom);
-      ctx.closePath();
-      ctx.fillStyle = shadeColor(color, 0.68);
-      ctx.fill();
+        const left = p.x - p.width / 2;
+        const right = p.x + p.width / 2;
+        const top = p.y;
+        const bottom = p.base;
+        const depthX = 5;
+        const depthY = 3;
 
-      ctx.beginPath();
-      ctx.moveTo(left, top);
-      ctx.lineTo(right, top);
-      ctx.lineTo(right + depthX, top - depthY);
-      ctx.lineTo(left + depthX, top - depthY);
-      ctx.closePath();
-      ctx.fillStyle = shadeColor(color, 1.18);
-      ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(right, top);
+        ctx.lineTo(right + depthX, top - depthY);
+        ctx.lineTo(right + depthX, bottom - depthY);
+        ctx.lineTo(right, bottom);
+        ctx.closePath();
+        ctx.fillStyle = shadeColor(color, 0.68);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(left, top);
+        ctx.lineTo(right, top);
+        ctx.lineTo(right + depthX, top - depthY);
+        ctx.lineTo(left + depthX, top - depthY);
+        ctx.closePath();
+        ctx.fillStyle = shadeColor(color, 1.18);
+        ctx.fill();
+      });
     });
 
     ctx.restore();
@@ -289,7 +290,6 @@ function updateDashboard() {
   updateTable();
   updateChart();
   updatePerformanceChart();
-  updateResolvedChart();
 
   if (isAdmin) renderTeamManagement();
 }
@@ -345,7 +345,7 @@ function updateTable() {
   });
 }
 
-function createBarOptions() {
+function createBarOptions(showLegend = false) {
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -357,7 +357,13 @@ function createBarOptions() {
     },
     plugins: {
       legend: {
-        display: false
+        display: showLegend,
+        position: "top",
+        labels: {
+          color: "#cbd5e1",
+          usePointStyle: true,
+          padding: 18
+        }
       },
       datalabels: {
         anchor: "end",
@@ -401,35 +407,26 @@ function updateChart() {
     type: "bar",
     data: {
       labels: teams.map(team => team.name),
-      datasets: [{
-        label: "Chamados abertos",
-        data: teams.map(team => team.open),
-        backgroundColor: "#fbbf24",
-        borderRadius: 5,
-        barPercentage: 0.7
-      }]
+      datasets: [
+        {
+          label: "Chamados abertos",
+          data: teams.map(team => team.open),
+          backgroundColor: "#fbbf24",
+          borderRadius: 5,
+          barPercentage: 0.8,
+          categoryPercentage: 0.7
+        },
+        {
+          label: "Chamados resolvidos no mês",
+          data: teams.map(team => team.resolvedMonthCount),
+          backgroundColor: "#34d399",
+          borderRadius: 5,
+          barPercentage: 0.8,
+          categoryPercentage: 0.7
+        }
+      ]
     },
-    options: createBarOptions(),
-    plugins: [subtle3DPlugin, ChartDataLabels]
-  });
-}
-
-function updateResolvedChart() {
-  if (resolvedChart) resolvedChart.destroy();
-
-  resolvedChart = new Chart($("resolvedChart"), {
-    type: "bar",
-    data: {
-      labels: teams.map(team => team.name),
-      datasets: [{
-        label: "Chamados resolvidos no mês",
-        data: teams.map(team => team.resolvedMonthCount),
-        backgroundColor: "#34d399",
-        borderRadius: 5,
-        barPercentage: 0.7
-      }]
-    },
-    options: createBarOptions(),
+    options: createBarOptions(true),
     plugins: [subtle3DPlugin, ChartDataLabels]
   });
 }
