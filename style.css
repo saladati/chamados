@@ -494,3 +494,29 @@ footer {
     gap: 8px;
   }
 }
+
+
+/* Fundo tecnológico discreto */
+body {
+  background-color: #04132c;
+  background-image:
+    linear-gradient(rgba(4, 15, 34, 0.18), rgba(4, 15, 34, 0.18)),
+    url("./assets/fundo-tecnologia.svg");
+  background-position: center top;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+.kpi-card,
+.panel {
+  background: rgba(17, 28, 46, 0.94);
+  backdrop-filter: blur(3px);
+}
+
+@media (max-width: 700px) {
+  body {
+    background-attachment: scroll;
+    background-position: center top;
+  }
+}
