@@ -16,9 +16,9 @@
       margin-top: 6px;
       opacity: 0.85;
     }
-
-    .kpi-team-card .kpi-description {
-      margin-top: 5px;
+    .kpi-team-card .kpi-description { margin-top: 5px; }
+    @media (min-width: 1001px) {
+      #updateForm { grid-template-columns: 1.5fr 1fr 1fr auto; }
     }
   </style>
 
@@ -42,17 +42,16 @@
 
     <main>
       <section class="kpi-grid">
-
         <article class="kpi-card">
           <div class="kpi-label">Chamados abertos</div>
           <div class="kpi-value" id="totalOpen">0</div>
           <div class="kpi-description">Total pendente de atendimento</div>
         </article>
 
-        <article class="kpi-card">
-          <div class="kpi-label">Equipes monitoradas</div>
-          <div class="kpi-value" id="totalTeams">0</div>
-          <div class="kpi-description">Equipes cadastradas no painel</div>
+        <article class="kpi-card kpi-team-card">
+          <div class="kpi-label">Equipe com mais chamados resolvidos</div>
+          <div class="kpi-value" id="topResolvedCount">0</div>
+          <div class="kpi-description kpi-team-value" id="topResolvedName">—</div>
         </article>
 
         <article class="kpi-card kpi-team-card">
@@ -66,7 +65,6 @@
           <div class="kpi-value" id="bottomTeamCount">0</div>
           <div class="kpi-description kpi-team-value" id="bottomTeamName">—</div>
         </article>
-
       </section>
 
       <section class="content-grid">
@@ -96,6 +94,19 @@
         </article>
       </section>
 
+      <section class="panel chart-panel table-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Chamados resolvidos no mês por equipe</h2>
+            <p>Quantidade acumulada de chamados resolvidos no mês vigente</p>
+          </div>
+          <span class="panel-tag">MÊS ATUAL</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="resolvedChart"></canvas>
+        </div>
+      </section>
+
       <section class="panel table-panel">
         <div class="panel-heading">
           <div>
@@ -104,7 +115,6 @@
           </div>
           <span class="panel-tag">DADOS ATUAIS</span>
         </div>
-
         <div class="table-wrapper">
           <table>
             <thead>
@@ -131,15 +141,12 @@
             <label for="loginEmail">E-mail</label>
             <input type="email" id="loginEmail" autocomplete="username" required>
           </div>
-
           <div class="form-group">
             <label for="loginPassword">Senha</label>
             <input type="password" id="loginPassword" autocomplete="current-password" required>
           </div>
-
           <button type="submit" class="primary-button" id="loginButton">Entrar</button>
         </form>
-
         <p id="loginFeedback" class="feedback" aria-live="polite"></p>
       </section>
 
@@ -157,12 +164,14 @@
             <label for="teamSelect">Equipe</label>
             <select id="teamSelect" required></select>
           </div>
-
           <div class="form-group">
             <label for="openInput">Chamados abertos</label>
             <input type="number" id="openInput" min="0" step="1" value="0" required>
           </div>
-
+          <div class="form-group">
+            <label for="resolvedInput">Resolvidos no mês atual</label>
+            <input type="number" id="resolvedInput" min="0" step="1" value="0" required>
+          </div>
           <button type="submit" class="primary-button">Atualizar indicadores</button>
         </form>
 
@@ -191,7 +200,6 @@
             <button type="button" id="resetButton" class="danger-button">Limpar indicadores</button>
           </div>
         </div>
-
         <p id="feedback" class="feedback" aria-live="polite"></p>
       </section>
     </main>
