@@ -120,6 +120,11 @@ h1 {
   background: #a78bfa;
 }
 
+/* Destaque rosa para o card de chamados abertos */
+.kpi-card:first-child::before {
+  background: #ec4899;
+}
+
 .kpi-label {
   color: var(--muted);
   font-size: 13px;
